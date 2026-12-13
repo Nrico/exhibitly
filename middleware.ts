@@ -1,5 +1,6 @@
 import { updateSession } from '@/utils/supabase/middleware'
 import { NextResponse, type NextRequest } from 'next/server'
+import { getPlatformOrigin, isPlatformHostname } from '@/utils/platform-domains'
 
 export async function middleware(request: NextRequest) {
   // Update session and get user
@@ -9,8 +10,7 @@ export async function middleware(request: NextRequest) {
   const host = request.headers.get('host') || request.nextUrl.hostname
   const hostname = host.split(':')[0] // strip port if running locally
   
-  const platformDomains = ['localhost', 'exhibitly.app', 'exhibitly.vercel.app', 'exhibitly.co', 'exhibitly.art']
-  const isPlatform = platformDomains.some(d => hostname === d || hostname.endsWith('.' + d))
+  const isPlatform = isPlatformHostname(hostname)
 
   if (!isPlatform) {
     // 1. Redirect administrative / auth pages on custom domains to primary platform domain
@@ -20,7 +20,7 @@ export async function middleware(request: NextRequest) {
       request.nextUrl.pathname.startsWith('/auth') ||
       request.nextUrl.pathname.startsWith('/api')
     ) {
-      const platformBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://exhibitly.vercel.app'
+      const platformBaseUrl = getPlatformOrigin()
       return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, platformBaseUrl))
     }
 
