@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { z } from 'zod'
-import { getPlatformOrigin } from '@/utils/platform-domains'
+import { headers } from 'next/headers'
+import { getAuthOrigin } from '@/utils/platform-domains'
 
 const signupSchema = z.object({
     email: z.string().email('Invalid email address'),
@@ -35,7 +36,7 @@ export async function login(prevState: any, formData: FormData) {
 
 export async function signup(prevState: any, formData: FormData) {
     const supabase = await createClient()
-    const origin = (await (await import('next/headers')).headers()).get('origin')
+    const origin = getAuthOrigin((await headers()).get('origin'))
 
     const rawData = {
         email: formData.get('email') as string,
@@ -84,7 +85,7 @@ export async function signup(prevState: any, formData: FormData) {
 
 export async function resetPassword(prevState: any, formData: FormData) {
     const supabase = await createClient()
-    const origin = (await (await import('next/headers')).headers()).get('origin')
+    const origin = getAuthOrigin((await headers()).get('origin'))
     const email = formData.get('email') as string
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -129,9 +130,7 @@ export async function checkHandleAvailability(handle: string) {
 
 export async function signInWithGoogle() {
     const supabase = await createClient()
-    const origin = process.env.NODE_ENV === 'development'
-        ? 'http://localhost:3000'
-        : getPlatformOrigin()
+    const origin = getAuthOrigin((await headers()).get('origin'))
 
     const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',

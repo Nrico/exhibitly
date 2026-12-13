@@ -34,3 +34,15 @@ export function isPlatformHostname(hostname: string, env: NodeJS.ProcessEnv = pr
     domain => host === domain || host.endsWith(`.${domain}`)
   )
 }
+
+export function getAuthOrigin(origin: string | null, env: NodeJS.ProcessEnv = process.env) {
+  if (origin) {
+    const url = asUrl(origin)
+    if ((url.protocol === 'https:' || url.protocol === 'http:') && isPlatformHostname(url.hostname, env)) {
+      // The callback must return to the host that set the PKCE verifier cookie.
+      return url.origin
+    }
+  }
+
+  return env.NODE_ENV === 'development' ? 'http://localhost:3000' : getPlatformOrigin(env)
+}
